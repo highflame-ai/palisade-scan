@@ -26,9 +26,9 @@ jobs:
         id: validate_branch
         shell: bash
         run: |-
-          export TAG_COMMIT=$(git rev-list -n 1 ${{ github.ref_name }})
+          export TAG_COMMIT=$(git rev-list -n 1 "${GITHUB_REF_NAME}")
           export TAG_BRANCH=$(git branch -r --contains ${TAG_COMMIT} | grep -v HEAD | head -n 1 | sed 's/origin\///' | sed 's/^[ \t]*//')
-          if [[ "${TAG_BRANCH}" == "${{ env.RELEASE_BRANCH }}" ]] ; then
+          if [[ "${TAG_BRANCH}" == "${RELEASE_BRANCH}" ]] ; then
             echo "Valid Branch for Release : ${TAG_BRANCH}"
             echo "enable_branch_build=true" >> ${GITHUB_OUTPUT}
           else
@@ -42,11 +42,11 @@ jobs:
         id: validate_tag
         shell: bash
         run: |-
-          if [[ "${{ env.RELEASE_NAME }}" =~ ${{ env.REGEX_PATTERN }} ]] ; then
-            echo "Valid version format: ${{ env.RELEASE_NAME }}"
+          if [[ "${RELEASE_NAME}" =~ ${REGEX_PATTERN} ]] ; then
+            echo "Valid version format: ${RELEASE_NAME}"
             echo "enable_tag_build=true" >> ${GITHUB_OUTPUT}
           else
-            echo "Invalid version format: ${{ env.RELEASE_NAME }}"
+            echo "Invalid version format: ${RELEASE_NAME}"
             echo "enable_tag_build=false" >> ${GITHUB_OUTPUT}
             exit 1
           fi
@@ -65,7 +65,7 @@ jobs:
       - name: Sync Version From Release Name
         shell: bash
         run: |-
-          VERSION=${{ env.RELEASE_NAME }}
+          VERSION="${RELEASE_NAME}"
           VERSION=${VERSION#v}
 
           echo "Using release version: $VERSION"
@@ -110,8 +110,10 @@ jobs:
           npm install
 
       - name: Publish Extension
+        env:
+          AZURE_DEVOPS_TOKEN: ${{ secrets.AZURE_DEVOPS_TOKEN }}
         run: |-
           cd azure-devops-extension
           tfx extension publish \
             --manifest-globs vss-extension.json \
-            --token ${{ secrets.AZURE_DEVOPS_TOKEN }} 
+            --token "${AZURE_DEVOPS_TOKEN}" 
